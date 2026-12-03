@@ -19,7 +19,7 @@ await build({ entryPoints: [entry], bundle: true, format: "esm", platform: "node
 const { framing } = await import(pathToFileURL(out).href);
 const { checkAll, summarize } = await import(pathToFileURL((await build({ entryPoints: ["src/kit/framing.ts"], bundle: true, format: "esm", platform: "node", outfile: out.replace("bundle", "kit"), logLevel: "error" }).then(() => out.replace("bundle", "kit")))).href);
 const step = +stepArg;
-const issues = checkAll(framing.total, framing.camAt, framing.subjects, { step });
+const issues = checkAll(framing.total, framing.camAt, framing.subjects, { step, propsAt: framing.props });
 const rows = summarize(issues, step);
 if (!rows.length) { console.log("framing OK: tidak ada tokoh terpotong, terlalu dekat, atau tertutup caption."); process.exit(0); }
 for (const r of rows) console.log(`${r.who.padEnd(7)} ${r.kind.padEnd(18)} ${r.from.toFixed(2)}-${r.to.toFixed(2)} dtk  terburuk=${r.worst}`);

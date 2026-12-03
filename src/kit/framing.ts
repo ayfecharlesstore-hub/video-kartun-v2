@@ -7,7 +7,9 @@ export type Body = { halfW: number; h: number };
 export const BODY = { adult: { halfW: 0.34, h: 1.62 }, stout: { halfW: 0.42, h: 1.55 }, kid: { halfW: 0.3, h: 1.15 } } satisfies Record<string, Body>;
 export type Subject = { name: string; x: number; y: number; z: number; body: Body; /** sisa lebar properti (payung, tas) di kiri/kanan */ extra?: [number, number] };
 
-export type Issue = { t: number; who: string; kind: "terpotong-kiri" | "terpotong-kanan" | "kepala-terpotong" | "terlalu-dekat" | "wajah-di-caption" | "di-belakang-kamera" | "zoom-besar"; value: number };
+export type Issue = { t: number; who: string; kind: "terpotong-kiri" | "terpotong-kanan" | "kepala-terpotong" | "terlalu-dekat" | "wajah-di-caption" | "di-belakang-kamera" | "zoom-besar" | "tenggelam" | "melayang"; value: number };
+/** properti yang berdiri di tanah: bottom = dasar benda (m), 0 = permukaan tanah */
+export type Prop = { name: string; bottom: number; grounded: boolean };
 export type Opts = { aspect?: number; margin?: number; maxFill?: number; /** pita caption dalam NDC y */ caption?: [number, number]; faceFrac?: number };
 
 const sub = (a: number[], b: number[]) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -46,13 +48,19 @@ export const checkAt = (t: number, cam: Cam, subjects: Subject[], o: Opts = {}) 
 };
 
 /** Periksa seluruh durasi; stageAt memberi tokoh pada waktu t dengan kamera cam. */
-export const checkAll = (total: number, camAt: (t: number) => Cam, stageAt: (t: number, cam: Cam) => Subject[], o: Opts & { step?: number; zoomMax?: number } = {}) => {
+export const checkAll = (total: number, camAt: (t: number) => Cam, stageAt: (t: number, cam: Cam) => Subject[], o: Opts & { step?: number; zoomMax?: number; propsAt?: (t: number, cam: Cam) => Prop[] } = {}) => {
   const step = o.step ?? 0.25, zoomMax = o.zoomMax ?? 0.12, issues: Issue[] = [];
   // "ukuran tampak" = jarak x tan(fov/2): turun berarti zoom-in. Dinilai hanya di gerak menerus (bukan potong keras).
   const win: { t: number; s: number }[] = [];
   for (let t = 0; t <= total + 1e-9; t += step) {
     const cam = camAt(t);
     issues.push(...checkAt(t, cam, stageAt(t, cam), o).issues);
+    // benda yang berdiri di tanah: dasar harus di permukaan (toleransi 4 cm turun, 6 cm naik)
+    for (const p of o.propsAt?.(t, cam) ?? []) {
+      if (!p.grounded) continue;
+      if (p.bottom < -0.04) issues.push({ t, who: p.name, kind: "tenggelam", value: +p.bottom.toFixed(3) });
+      else if (p.bottom > 0.06) issues.push({ t, who: p.name, kind: "melayang", value: +p.bottom.toFixed(3) });
+    }
     const s = Math.hypot(cam.p[0] - cam.l[0], cam.p[1] - cam.l[1], cam.p[2] - cam.l[2]) * Math.tan((cam.fov * Math.PI) / 360);
     const last = win[win.length - 1];
     if (last && Math.abs(s - last.s) / last.s > 0.08) win.length = 0; // potong keras: mulai jendela baru
