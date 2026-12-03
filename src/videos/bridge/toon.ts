@@ -18,6 +18,8 @@ export type Outfit = {
   jacket: string; pants: string; boots: string; hat?: string | null; belt?: string | null; buttons?: string; rifle?: boolean;
   sash?: string; sword?: boolean; moustache?: string; skin?: string; head?: number; cap?: string; hair?: string; dress?: string;
   build?: Build;
+  /** v2: janggut tipis di dagu (warna) */
+  beard?: string;
   /** warna bintik kain (batik) pada rok */
   pattern?: string;
   /** warna bingkai kacamata */
@@ -233,7 +235,9 @@ const DEF_LIGHT = rad(-120);
 
 // ---------------- faces ----------------
 export type Expr = "neutral" | "stern" | "grin" | "laugh" | "whistle" | "nervous" | "shock" | "relief" | "relief_open" | "dazed"
-  | "pained" | "smile" | "smile_closed" | "lick" | "tender" | "wistful" | "whisper";
+  | "pained" | "smile" | "smile_closed" | "lick" | "tender" | "wistful" | "whisper"
+  /** v2: tidur mendengkur, ngotot, memicing curiga, bangga */
+  | "snore" | "stubborn" | "squint" | "proud";
 type EyeK = "dot" | "small" | "lid" | "slit" | "happy" | "dash" | "squeeze" | "shock" | "shockHalf" | "spiral";
 type MouthK = "dash" | "frown" | "smirk" | "smile" | "smileWide" | "grin" | "laugh" | "o" | "O" | "wave" | "teeth" | "lick";
 /** eyes [back, front], brows [inner, outer] offsets in u (+ = down), mouth kind */
@@ -255,6 +259,10 @@ const FACE: Record<Expr, { eye: [EyeK, EyeK]; brow: [number, number]; mouth: Mou
   tender: { eye: ["happy", "happy"], brow: [-4, 0], mouth: "smile" },
   wistful: { eye: ["lid", "lid"], brow: [-5, 1], mouth: "smirk" },
   whisper: { eye: ["small", "small"], brow: [-3, -1], mouth: "o" },
+  snore: { eye: ["dash", "dash"], brow: [-1, 0], mouth: "O" },
+  stubborn: { eye: ["lid", "lid"], brow: [5, -3], mouth: "frown" },
+  squint: { eye: ["slit", "slit"], brow: [3, -2], mouth: "smirk" },
+  proud: { eye: ["happy", "happy"], brow: [-3, -2], mouth: "smirk" },
 };
 const halfLid = (k: EyeK): EyeK => (k === "dot" || k === "small" ? "lid" : k === "lid" ? "slit" : k === "shock" ? "shockHalf" : k);
 const eyeKind = (k: EyeK, lid: number): EyeK =>
@@ -315,7 +323,7 @@ const mouth = (p: Pen, kind: MouthK, mx: number, my: number, u: number, k = 1) =
 /** face v2 (front / 3-4). u = 1 % of the head path width W. Eyes 26u apart on the centre line, brows 20u up, mouth 20u
  *  down, everything slid toward the facing side. No blush, no catchlights. */
 const faceFront = (p: Pen, cx: number, cy: number, W: number, expr: Expr, facing: number, look: number, lid: number, brim: boolean,
-  skin: string, moustache?: string, stout = false, glasses?: string) => {
+  skin: string, moustache?: string, stout = false, glasses?: string, beard?: string) => {
   const u = W / 100, F = FACE[expr], fx = cx + 7 * u * facing;
   const ex = (F.eye[0] === "shock" ? 12 : 13) * u, ey = cy;
   for (const side of [-1, 1]) {
@@ -335,6 +343,7 @@ const faceFront = (p: Pen, cx: number, cy: number, W: number, expr: Expr, facing
   mouth(p, F.mouth, mx, my, u);
   if (moustache) for (const s of [-1, 1])
     taper(p, [mx + s * 1.5 * u, cy + 12.5 * u], [mx + s * (stout ? 19 : 15) * u, cy + (stout ? 10.5 : 15) * u], stout ? 5.5 * u : 4.5 * u, 1.6 * u, moustache);
+  if (beard) taper(p, [mx - 9 * u, cy + 30 * u], [mx + 9 * u, cy + 30 * u], 3 * u, 3 * u, beard), p.stroke([[mx - 7 * u, cy + 33 * u], [mx, cy + 40 * u], [mx + 7 * u, cy + 33 * u]], 4.5 * u, beard);
   if (expr === "nervous") p.ell(cx + 40 * u * (facing || 1), cy - 22 * u, 3 * u, 5 * u, "#9fd4ff", 2 * u);
 };
 
@@ -526,7 +535,10 @@ export type FrontOpts = {
   light?: number; facing?: -1 | 0 | 1; seed?: number;
   /** posisi tangan (koordinat desain) untuk lengan kiri (l) / kanan (r) layar; menggantikan lengan bawaan */
   armL?: [number, number]; armR?: [number, number];
+  /** v2: pose lengan bernama (dipakai bila armL/armR kosong) */
+  poseL?: ArmPose; poseR?: ArmPose;
 };
+export type ArmPose = "pinggang" | "salam" | "tunjuk" | "peluk" | "angkat";
 
 /** tinggi dudukan kursi dalam satuan desain (0.45 m) */
 export const SEAT = 208;
@@ -539,7 +551,8 @@ const footStroke = (p: Pen, a: P2, b: P2, w: number, col: string) => {
 
 export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const { phase = 0, expr = "neutral", mode = "march", look = 0, blink = false, lift = 60, prop = null, tilt = 0, headTilt = 0, wave,
-    light = DEF_LIGHT, facing = 0, seed = 1, armL, armR } = opts;
+    light = DEF_LIGHT, facing = 0, seed = 1, poseL, poseR } = opts;
+  let { armL, armR } = opts;
   const Bd = BUILD[o.build ?? "adult"], skin = o.skin ?? SKIN, two = Math.PI * 2, lid = lidOf(blink);
   const H = headBlob(seed, Bd.a, facing), W = 2 * H.a, HH = 2 * H.b, u = W / 100;
   const tall = (1 + Bd.torso + Bd.legs) * HH, sole = 975;
@@ -643,6 +656,18 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       arms.push({ pts: [S, E, Hd], front: true });
     } else arms.push({ pts: hang(1, sw), front: false });
   }
+  const posed = (pose: ArmPose | undefined, side: number): [number, number] | undefined => {
+    if (!pose) return undefined;
+    const S = sh(side);
+    switch (pose) {
+      case "pinggang": return [S[0] + side * 0.32 * W, S[1] + 0.42 * HH];
+      case "salam": return [tcx + side * 3 * u, S[1] + 0.26 * HH];
+      case "tunjuk": return [S[0] + side * 0.8 * W, S[1] - 0.04 * HH];
+      case "peluk": return [tcx - side * 12 * u, S[1] + 0.3 * HH];
+      case "angkat": return [S[0] + side * 0.25 * W, S[1] - 0.45 * HH];
+    }
+  };
+  armL = armL ?? posed(poseL, -1); armR = armR ?? posed(poseR, 1);
   const over: Arm[] = [];
   for (const [i, side, to] of [[0, -1, armL], [1, 1, armR]] as const) {
     if (!to) continue;
@@ -756,7 +781,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   p.inkRing(hp, ow, thick);
   hatOn(p, o, hp, H, 300, hc, light, seed, facing, false);
   const brim = !!o.hat && !["hair", "bonnet", "cap", "sanggul", "peci", "kerudung", "kuncir", "panjang", "keriting"].includes(o.hat);
-  faceFront(p, 300, hc, W, expr, facing, look, lid, brim, skin, o.moustache, o.build === "stout", o.glasses);
+  faceFront(p, 300, hc, W, expr, facing, look, lid, brim, skin, o.moustache, o.build === "stout", o.glasses, o.beard);
   if (prop === "payung_buka") { // kubah payung di atas kepala, gagang ke tangan
     p.rot = null;
     const [hx, hy] = arms[1].pts[2], R = 205, cxd = 300 + 0.5 * (hx - 300), rim = crown - 0.12 * HH, ap = rim - 0.62 * HH;
