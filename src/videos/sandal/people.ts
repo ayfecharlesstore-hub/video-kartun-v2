@@ -134,7 +134,7 @@ export const stage = (t: number, cam: Cam): Stage => {
   if (id === "kilas") {
     const cry = Math.sin(t * 9) * 0.5 + 0.5;
     add(person(cam, "lastri", LASTRI_KECIL, ax, -1.6, { expr: "pained", poseL: cry > 0.5 ? "angkat" : "peluk", poseR: "tunjuk", facing: 1, look: 1, headTilt: 3 * Math.sin(t * 9) }, 11, t), 0.6);
-    card("sepeda", 640, 440, sepeda, ax + 1.05, 0, -1.7, 1.35, 0.93);
+    card("sepeda", 640, 440, sepeda, ax + 0.72, 0.385, -1.7, 1.15, 0.79); // y = titik tengah kartu: naikkan setengah tinggi agar roda menapak tanah
   }
   if (id === "tambal") {
     add(person(cam, "darto_muda", DARTO_MUDA, ax - 0.3, -1.6, { prop: ["hammer", 0.5 + 0.5 * Math.sin(t * 7)], expr: "smile_closed", facing: 1, look: 1 }, 3, t), 0.8);
@@ -152,7 +152,7 @@ export const stage = (t: number, cam: Cam): Stage => {
   }
   if (id === "turun") {
     const cx = 112 + 6.6 * ease.out(ramp(t, 45.85, 48.3)) + OXC - 120 + 0;
-    card("mobil", 820, 330, mobil, OXC + (cx - 120) * 0 + (cx - OXC), 0.0, 0.9, 3.4, 1.37);
+    card("mobil", 820, 360, mobil, cx, 0.70, 0.9, 3.4, 1.495); // kanvas 360 agar roda (sampai y=348) tidak terpotong; y = tengah kartu
     if (t > 47.7) { const w = ease.out(ramp(t, 47.7, 48.6)); add(person(cam, "lastri_d", LASTRI, OXC + 0.3 + 0.5 * w, -1.7, t < 48.6 ? { mode: "stroll", phase: walk(t, 47.7, 0.9).phase, lift: 40, expr: "tender", facing: 1, look: 1 } : { expr: "tender", facing: 1, look: 1, poseL: "pinggang" }, 13, t), 0.7); }
   }
   if (id === "pegang") {
