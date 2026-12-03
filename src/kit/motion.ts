@@ -8,6 +8,8 @@ export const lerp3 = (a: V3, b: V3, t: number): V3 => [lerp(a[0], b[0], t), lerp
 export const ramp = (t: number, a: number, b: number) => clamp01((t - a) / (b - a));
 
 export const ease = {
+  /** linear: untuk dorongan kamera yang lambat dan rata (hindari lonjakan kecepatan di tengah) */
+  lin: (t: number) => clamp01(t),
   /** smootherstep: meluncur halus */
   smooth: (t: number) => { t = clamp01(t); return t * t * t * (t * (t * 6 - 15) + 10); },
   /** cepat di awal, mendarat lembut */

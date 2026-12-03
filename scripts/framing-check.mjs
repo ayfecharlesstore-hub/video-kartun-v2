@@ -5,6 +5,10 @@ import { pathToFileURL } from "url";
 import fs from "fs";
 import path from "path";
 
+// adegan memuat tekstur kanvas saat impor; di Node cukup kanvas palsu yang menerima semua panggilan
+const noop = new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitive ? () => 0 : noop), apply: () => noop, construct: () => noop, set: () => true });
+globalThis.document ??= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: () => noop }) };
+globalThis.window ??= globalThis;
 const [, , entry, stepArg = "0.25"] = process.argv;
 if (!entry) { console.error("pakai: node scripts/framing-check.mjs <adaptor.ts> [langkah]"); process.exit(2); }
 const dir = path.resolve("node_modules/.cache/framing"); fs.mkdirSync(dir, { recursive: true });
