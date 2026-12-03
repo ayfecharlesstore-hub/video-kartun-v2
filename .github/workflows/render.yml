@@ -1,7 +1,7 @@
 name: Render video
 on:
   push:
-    branches: ["claude/render"]
+    branches: ["claude/render", "kartun-v2"]
     paths: ["render.json"]
   workflow_dispatch:
     inputs:
