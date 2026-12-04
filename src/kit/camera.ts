@@ -55,3 +55,21 @@ export const followRig = (center: (t: number) => V3, o: { width: number; fov?: n
   };
 };
 export { clamp01 };
+
+/**
+ * Orbit v2 (gaya kamera yang tidak pernah diam): kamera berputar pelan mengitari titik c sambil mendekat atau menjauh,
+ * sehingga latar bergeser (paralaks). Sudut a dalam radian dari sumbu +z ke arah +x. u = 0..1 sepanjang shot (sudah di-ease di sini).
+ */
+export const camOrbit = (o: { c: V3; r0: number; r1?: number; h0: number; h1?: number; a0: number; a1: number; fov?: number; lookY?: number; ease?: EaseName }) => (u: number): Cam => {
+  const e = ease[o.ease ?? "smooth"](clamp01(u)), a = lerp(o.a0, o.a1, e), r = lerp(o.r0, o.r1 ?? o.r0, e), h = lerp(o.h0, o.h1 ?? o.h0, e);
+  return { p: [o.c[0] + Math.sin(a) * r, h, o.c[2] + Math.cos(a) * r], l: [o.c[0], o.lookY ?? o.c[1], o.c[2]], fov: o.fov ?? 36 };
+};
+/**
+ * Over-the-shoulder: kamera di belakang tokoh depan f (yang terpotong di tepi layar sebagai bingkai), menatap tokoh s.
+ * side: geser ke kanan(+)/kiri(-) bahu; back: jarak di belakang f; up: tinggi lensa.
+ */
+export const camOTS = (f: V3, s: V3, o: { back?: number; side?: number; up?: number; fov?: number; lookY?: number } = {}): Cam => {
+  const { back = 1.4, side = 0.45, up = 1.25, fov = 34, lookY = 1.2 } = o;
+  const dx = f[0] - s[0], dz = f[2] - s[2], L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
+  return { p: [f[0] + ux * back - uz * side, up, f[2] + uz * back + ux * side], l: [s[0], lookY, s[2]], fov };
+};

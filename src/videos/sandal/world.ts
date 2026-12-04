@@ -4,6 +4,7 @@ import { cloudHD } from "../bridge/paint";
 import { TONE, CHAR, untone } from "../bridge/shade";
 import { NOINK } from "../bridge/ink";
 import { Pool, Actor, Fx } from "../bridge/cast";
+import { Puppet } from "../../kit/char3d";
 import { FPS, shotAt, camAt, V3 } from "./story";
 import { LIGHTS } from "./lights";
 import { buildSet } from "./set";
@@ -25,6 +26,7 @@ export class World {
   private pool = new Pool();
   private actors: Actor[] = [];
   private ghost: Actor;
+  private puppets: Puppet[] = [];
   private fxs: Fx[] = [];
   private sun = new THREE.DirectionalLight("#ffffff", 3);
   private skyMat: THREE.ShaderMaterial; private sky: THREE.Mesh;
@@ -61,6 +63,7 @@ export class World {
   }
 
   private actor(i: number) { while (this.actors.length <= i) this.actors.push(new Actor(this.root)); return this.actors[i]; }
+  private puppet(i: number) { while (this.puppets.length <= i) this.puppets.push(new Puppet(this.root)); return this.puppets[i]; }
   private fx(i: number) { while (this.fxs.length <= i) this.fxs.push(new Fx(this.root)); return this.fxs[i]; }
 
   update(f: number, cam: THREE.PerspectiveCamera, scene: THREE.Scene) {
@@ -109,7 +112,16 @@ export class World {
       a.mesh.scale.set(p.mirror ? -1 : 1, 1, 1);
     };
     const used: Actor[] = [];
-    st.places.forEach((p, i) => { const a = this.actor(i); place(a, p); a.mesh.castShadow = true; used.push(a); });
+    const USE3D = (globalThis as { __CHAR2D?: boolean }).__CHAR2D !== true;
+    let np = 0;
+    st.places.forEach((p, i) => {
+      if (USE3D && p.rig) {
+        const face = Math.atan2(cam.position.x - p.x, cam.position.z - p.z), prof = p.rig.mode === "stand" ? 0.7 : 1.3;
+        this.puppet(np++).set(p.rig, p.x, p.y, p.z, face + (p.face ?? 0) * prof);
+        this.actor(i).mesh.visible = false;
+      } else { const a = this.actor(i); place(a, p); a.mesh.castShadow = true; used.push(a); }
+    });
+    for (let i = np; i < this.puppets.length; i++) this.puppets[i].hide();
     for (let i = st.places.length; i < this.actors.length; i++) this.actors[i].mesh.visible = false;
     this.ghost.mesh.visible = false;
     if (st.ghost) { place(this.ghost, st.ghost); this.ghost.mesh.renderOrder = 2; this.ghost.mat.opacity = st.ghost.alpha ?? 1; used.push(this.ghost); }

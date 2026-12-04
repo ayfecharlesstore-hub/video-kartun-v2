@@ -3,6 +3,7 @@
 import { Pen, bodyFront, fxContact, fxBurst, Outfit, FrontOpts } from "../bridge/toon";
 import type { Place, FxPlace } from "../bridge/cast";
 import { OUTFITS } from "../../kit/outfits";
+import type { Rig } from "../../kit/char3d";
 import { idle, blinkAt, talkAt, nod, walk, ease, ramp } from "../../kit/motion";
 import { shotAt, SENT, LASTRI_RUN, OXA, OXC, Cam } from "./story";
 import { RAK } from "./set";
@@ -15,7 +16,7 @@ const LASTRI_KECIL: Outfit = { jacket: "#e0544c", pants: "#3a5ea8", boots: "#e8e
 const LASTRI: Outfit = { jacket: "#2e7f6a", pants: "#4a3d36", boots: "#3a2a22", dress: "#b8602a", pattern: "#f0d9a0", hat: "kerudung", cap: "#8a4a2a", skin: "#e6b085" };
 
 const SU = 0.00216;
-export type Person = Place & { alpha?: number };
+export type Person = Place & { alpha?: number; rig?: Rig; face?: number };
 export type Stage = { places: Person[]; ghost: Person | null; fx: FxPlace[] };
 const q = (v: number, n = 100) => Math.round(v * n) / n;
 const key = (o: object) => JSON.stringify(o, (_k, v) => (typeof v === "number" ? q(v) : v));
@@ -31,7 +32,8 @@ const person = (cam: Cam, who: string, o: Outfit, x: number, z: number, fo: Fron
   const id = idle(t, seed);
   const opts: FrontOpts = { mode: "stand", seed, light: -Math.PI * 0.3, tilt: id.tilt * 0.4, ...fo, headTilt: id.headTilt + (fo.headTilt ?? 0), blink: blinkAt(t, seed) };
   const yy = y + id.bob * 1.6, size = res(cam, x, yy, z);
-  return { key: `${who}|${size[2]}|${key(opts)}`, draw: (p: Pen) => bodyFront(p, o, opts), x, y: yy, z, size };
+  const rig: Rig = { o, mode: opts.mode === "stroll" || opts.mode === "march" ? opts.mode : "stand", phase: opts.phase ?? 0, lift: opts.lift ?? 60, expr: opts.expr ?? "neutral", look: opts.look ?? 0, blink: opts.blink ?? false, poseL: opts.poseL, poseR: opts.poseR, headTilt: opts.headTilt ?? 0, tilt: opts.tilt ?? 0, seed };
+  return { key: `${who}|${size[2]}|${key(opts)}`, draw: (p: Pen) => bodyFront(p, o, opts), x, y: yy, z, size, rig, face: opts.facing ?? 0 };
 };
 const say = (t: number, i: number, open: FrontOpts["expr"], shut: FrontOpts["expr"]) => talkAt(t, [{ s: SENT[i][0], e: SENT[i][1] }], open, shut, 5);
 

@@ -5,6 +5,9 @@ import { TehShort, TEH_FRAMES } from "./videos/teh/Teh";
 import { JamShort, JAM_FRAMES } from "./videos/jam/Jam";
 import { PayungShort, PAYUNG_FRAMES } from "./videos/payung/Payung";
 import { SandalShort, SANDAL_FRAMES } from "./videos/sandal/Sandal";
+import { DesaTest, DESA_FRAMES } from "./videos/desa/Desa";
+import { SandalShort as Sandal3DShort, SANDAL_FRAMES as S3D_FRAMES } from "./videos/sandal3d/Sandal";
+import { DesaSandal, DESA2_FRAMES } from "./videos/desa2/Desa";
 import { Captions, Word } from "./captions/Captions";
 
 const Demo: React.FC<{ words: Word[] }> = ({ words }) => (<><BridgeShort /><Captions words={words} /></>);
@@ -20,10 +23,17 @@ const KEYP = /^(payung|hijau|nenek|kakek|berdua|dibuka|terbuka|basah|klik|rusak)
 const Payung: React.FC<{ words: Word[] }> = ({ words }) => (<><PayungShort /><Captions words={words.map((w) => ({ ...w, key: KEYP.test(w.w) }))} /></>);
 
 const KEYS = /^(sandal|jepit|kiri|kanan|hijau|bengkel|lastri|tambal|rak|darto|dua)/i;
+const Sandal3D: React.FC<{ words: Word[] }> = ({ words }) => (<><Sandal3DShort /><Captions words={words.map((w) => ({ ...w, key: KEYS.test(w.w) }))} /></>);
 const Sandal: React.FC<{ words: Word[] }> = ({ words }) => (<><SandalShort /><Captions words={words.map((w) => ({ ...w, key: KEYS.test(w.w) }))} /></>);
+
+const DesaSandalClip: React.FC<{ words: Word[] }> = ({ words }) => (<><DesaSandal /><Captions words={words.map((w) => ({ ...w, key: KEYS.test(w.w) }))} /></>);
 
 const Root: React.FC = () => (
   <>
+    <Composition id="DesaSandal" component={DesaSandalClip} defaultProps={{ words: [] as Word[] }} durationInFrames={DESA2_FRAMES} fps={30} width={1080} height={1920} />
+    <Composition id="Sandal3DClip" component={Sandal3D} defaultProps={{ words: [] as Word[] }} durationInFrames={450} fps={30} width={1080} height={1920} />
+    <Composition id="DesaTest" component={DesaTest} durationInFrames={DESA_FRAMES} fps={30} width={1280} height={720} />
+    <Composition id="Sandal3D" component={Sandal3D} defaultProps={{ words: [] as Word[] }} durationInFrames={S3D_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="SandalShort" component={Sandal} defaultProps={{ words: [] as Word[] }} durationInFrames={SANDAL_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="PayungShort" component={Payung} defaultProps={{ words: [] as Word[] }} durationInFrames={PAYUNG_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="JamShort" component={Jam} defaultProps={{ words: [] as Word[] }} durationInFrames={JAM_FRAMES} fps={30} width={1080} height={1920} />
