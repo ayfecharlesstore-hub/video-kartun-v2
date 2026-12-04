@@ -26,6 +26,10 @@ export type Outfit = {
   glasses?: string;
   /** warna celemek (menutup badan depan) */
   apron?: string;
+  /** warna handuk di leher */
+  towel?: string;
+  /** air mata di sudut mata */
+  tears?: boolean;
 };
 type P2 = [number, number];
 
@@ -237,11 +241,12 @@ const DEF_LIGHT = rad(-120);
 export type Expr = "neutral" | "stern" | "grin" | "laugh" | "whistle" | "nervous" | "shock" | "relief" | "relief_open" | "dazed"
   | "pained" | "smile" | "smile_closed" | "lick" | "tender" | "wistful" | "whisper"
   /** v2: tidur mendengkur, ngotot, memicing curiga, bangga */
-  | "snore" | "stubborn" | "squint" | "proud";
+  | "snore" | "stubborn" | "squint" | "proud" | "sad";
 type EyeK = "dot" | "small" | "lid" | "slit" | "happy" | "dash" | "squeeze" | "shock" | "shockHalf" | "spiral";
 type MouthK = "dash" | "frown" | "smirk" | "smile" | "smileWide" | "grin" | "laugh" | "o" | "O" | "wave" | "teeth" | "lick";
 /** eyes [back, front], brows [inner, outer] offsets in u (+ = down), mouth kind */
 const FACE: Record<Expr, { eye: [EyeK, EyeK]; brow: [number, number]; mouth: MouthK }> = {
+  sad: { eye: ["dot", "dot"], brow: [-6, 2], mouth: "frown" },
   neutral: { eye: ["lid", "lid"], brow: [0, -1], mouth: "dash" },
   stern: { eye: ["lid", "lid"], brow: [3, -2], mouth: "frown" },
   grin: { eye: ["happy", "happy"], brow: [-3, -3], mouth: "grin" },
@@ -378,6 +383,15 @@ const hatBehind = (p: Pen, o: Outfit, H: Blob, cx: number, hc: number, light: nu
     p.dot(bx, by, a * 0.1, INK); p.dot(bx, by, a * 0.065, "#e0453c");
     return;
   }
+  if (o.hat === "kuncir2") { // dua kuncir di kiri dan kanan, berpita merah
+    const a = H.a;
+    for (const s of [-1, 1]) {
+      const bx = cx + s * a * 0.95, by = hc - a * 0.2;
+      p.poly([[bx, by - 0.12 * a], [bx + s * 0.38 * a, by + 0.12 * a], [bx + s * 0.5 * a, by + 0.62 * a], [bx + s * 0.28 * a, by + 0.9 * a], [bx + s * 0.14 * a, by + 0.5 * a], [bx - s * 0.05 * a, by + 0.22 * a]], o.hair!, ow * 0.85);
+      p.dot(bx + s * 0.04 * a, by, a * 0.12, INK); p.dot(bx + s * 0.04 * a, by, a * 0.085, "#e0453c");
+    }
+    return;
+  }
   if (o.hat === "panjang") { // rambut panjang sampai bahu
     const bb = blobPts(cx, hc + H.b * 0.55, { ...H, a: H.a * 1.12, b: H.b * 1.5, asym: 0, egg: 0.1, rot: 0, seed: H.seed + 3 });
     p.shadedFill(bb, o.hair!, mul(o.hair!, SH_FELT), light, H.a * 1.2);
@@ -406,7 +420,7 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
   const W = 2 * H.a, HH = 2 * H.b, u = W / 100, crown = hc - H.b, ow = 0.85 * 5 * u;
   const a = H.rot + rad(4 * (rnd(seed, 20) - 0.5)); // tilt with the head, +-2 deg extra
   const R = (pts: P2[]) => rotPts(pts, a, cx, hc);
-  if (o.hat === "kuncir" || o.hat === "panjang" || o.hat === "keriting") {
+  if (o.hat === "kuncir" || o.hat === "kuncir2" || o.hat === "panjang" || o.hat === "keriting") {
     hatOn(p, { ...o, hat: "hair" }, hp, H, cx, hc, light, seed, facing, side);
     if (o.hat === "keriting") for (let i = 0; i < 7; i++) {
       const t = Math.PI * (1.12 + (0.76 * i) / 6), r = (i % 2 ? 0.2 : 0.26) * H.a;
@@ -727,6 +741,9 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     p.poly(sk, null, ow * 0.9);
     p.arc(tcx, torsoBot + 12 * u, 0.3 * W, 9 * u, 20, 160, 1.8 * u);
   }
+  if (o.towel) { // handuk kecil mengalung di leher
+    for (const s2 of [-1, 1]) p.poly([[tcx + s2 * 0.2 * T.a, chin - 0.03 * HH], [tcx + s2 * 0.56 * T.a, chin + 0.03 * HH], [tcx + s2 * 0.5 * T.a, chin + 0.58 * HH], [tcx + s2 * 0.22 * T.a, chin + 0.56 * HH]], o.towel, ow * 0.6);
+  }
   // in front of the body: hands holding props
   for (const a of arms) if (a.front) {
     drawArm(a);
@@ -780,8 +797,12 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   p.shadedFill(hp, skin, mul(skin, SH_SKIN), light, H.a);
   p.inkRing(hp, ow, thick);
   hatOn(p, o, hp, H, 300, hc, light, seed, facing, false);
-  const brim = !!o.hat && !["hair", "bonnet", "cap", "sanggul", "peci", "kerudung", "kuncir", "panjang", "keriting"].includes(o.hat);
+  const brim = !!o.hat && !["hair", "bonnet", "cap", "sanggul", "peci", "kerudung", "kuncir", "kuncir2", "panjang", "keriting"].includes(o.hat);
   faceFront(p, 300, hc, W, expr, facing, look, lid, brim, skin, o.moustache, o.build === "stout", o.glasses, o.beard);
+  if (o.tears) for (const s2 of [-1, 1]) {
+    const tx = 300 + facing * 8 * u + s2 * 19 * u, ty = hc + 0.17 * HH;
+    p.poly([[tx, ty - 7 * u], [tx + 4.2 * u, ty + 2 * u], [tx, ty + 6 * u], [tx - 4.2 * u, ty + 2 * u]], "#9fd8f7", 1.4 * u);
+  }
   if (prop === "payung_buka") { // kubah payung di atas kepala, gagang ke tangan
     p.rot = null;
     const [hx, hy] = arms[1].pts[2], R = 205, cxd = 300 + 0.5 * (hx - 300), rim = crown - 0.12 * HH, ap = rim - 0.62 * HH;

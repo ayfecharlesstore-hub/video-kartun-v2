@@ -8,6 +8,7 @@ import { SandalShort, SANDAL_FRAMES } from "./videos/sandal/Sandal";
 import { DesaTest, DESA_FRAMES } from "./videos/desa/Desa";
 import { SandalShort as Sandal3DShort, SANDAL_FRAMES as S3D_FRAMES } from "./videos/sandal3d/Sandal";
 import { DesaSandal, DESA2_FRAMES } from "./videos/desa2/Desa";
+import { BapakShort, BAPAK_FRAMES } from "./videos/bapak/Bapak";
 import { Captions, Word } from "./captions/Captions";
 
 const Demo: React.FC<{ words: Word[] }> = ({ words }) => (<><BridgeShort /><Captions words={words} /></>);
@@ -28,8 +29,12 @@ const Sandal: React.FC<{ words: Word[] }> = ({ words }) => (<><SandalShort /><Ca
 
 const DesaSandalClip: React.FC<{ words: Word[] }> = ({ words }) => (<><DesaSandal /><Captions words={words.map((w) => ({ ...w, key: KEYS.test(w.w) }))} /></>);
 
+const KEYB = /^(bapak|abang|malu|kuli|karung|kuat|bapakku|debu|lama)/i;
+const Bapak: React.FC<{ words: Word[] }> = ({ words }) => (<><BapakShort /><Captions words={words.map((w) => ({ ...w, key: KEYB.test(w.w.replace(/^"/, "")) }))} /></>);
+
 const Root: React.FC = () => (
   <>
+    <Composition id="BapakShort" component={Bapak} defaultProps={{ words: [] as Word[] }} durationInFrames={BAPAK_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="DesaSandal" component={DesaSandalClip} defaultProps={{ words: [] as Word[] }} durationInFrames={DESA2_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Sandal3DClip" component={Sandal3D} defaultProps={{ words: [] as Word[] }} durationInFrames={450} fps={30} width={1080} height={1920} />
     <Composition id="DesaTest" component={DesaTest} durationInFrames={DESA_FRAMES} fps={30} width={1280} height={720} />
