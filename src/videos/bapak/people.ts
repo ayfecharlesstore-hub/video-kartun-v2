@@ -4,7 +4,7 @@ import type { Place, FxPlace } from "../bridge/cast";
 import { idle, blinkAt, talkAt, nod, walk, ease, ramp } from "../../kit/motion";
 import { shotAt, SAY, JALAN, KULI, OXA, OXB, OXC, Cam } from "./story";
 
-export const AKU: Outfit = { jacket: "#f4f1ea", pants: "#c0343c", boots: "#2a2420", dress: "#c0343c", hat: "kuncir2", hair: "#241a1c", skin: "#e6b085", build: "kid" };
+export const AKU: Outfit = { jacket: "#f4f1ea", pants: "#c0343c", boots: "#2a2420", shorts: "#c0343c", tie: "#c0343c", hat: "cap", cap: "#c0343c", skin: "#e6b085", build: "kid" };
 export const SINTA: Outfit = { jacket: "#f4f1ea", pants: "#c0343c", boots: "#2a2420", dress: "#c0343c", hat: "keriting", hair: "#5a321e", glasses: "#2f5fa0", skin: "#f5c9a0", build: "kid" };
 export const BAPAK: Outfit = { jacket: "#5f7f96", pants: "#4a4238", boots: "#5a3b2a", hat: "hair", hair: "#1e1816", moustache: "#241a14", beard: "#4a4240", towel: "#e8b83c", skin: "#b87d52" };
 export const JURAGAN: Outfit = { jacket: "#7a3f6a", pants: "#2f2c3a", boots: "#1e1a1a", hat: "peci", cap: "#1f1f24", moustache: "#1e1814", buttons: "#e8c45a", sash: "#e8c45a", skin: "#d9a070", build: "stout" };

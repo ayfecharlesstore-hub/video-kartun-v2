@@ -30,6 +30,9 @@ export type Outfit = {
   towel?: string;
   /** air mata di sudut mata */
   tears?: boolean;
+  /** warna celana pendek dan dasi (seragam anak laki-laki) */
+  shorts?: string;
+  tie?: string;
 };
 type P2 = [number, number];
 
@@ -741,6 +744,12 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     p.poly(sk, null, ow * 0.9);
     p.arc(tcx, torsoBot + 12 * u, 0.3 * W, 9 * u, 20, 160, 1.8 * u);
   }
+  if (o.shorts && mode !== "sit" && mode !== "chair" && mode !== "fall") { // celana pendek di bawah kemeja
+    const y0 = torsoBot - 0.2 * HH, y1 = torsoBot + 0.3 * HH, w = 0.92 * T.a;
+    p.poly([[tcx - w, y0], [tcx + w, y0], [tcx + w * 1.02, y1], [tcx + 0.14 * T.a, y1], [tcx, y0 + 0.28 * HH], [tcx - 0.14 * T.a, y1], [tcx - w * 1.02, y1]], o.shorts, ow * 0.8);
+    p.stroke([[tcx - w, y0 + 3 * u], [tcx + w, y0 + 3 * u]], 4 * u, INK);
+  }
+  if (o.tie) p.poly([[tcx - 4 * u, chin + 0.02 * HH], [tcx + 4 * u, chin + 0.02 * HH], [tcx + 7 * u, chin + 0.42 * HH], [tcx, chin + 0.52 * HH], [tcx - 7 * u, chin + 0.42 * HH]], o.tie, ow * 0.45);
   if (o.towel) { // handuk kecil mengalung di leher
     for (const s2 of [-1, 1]) p.poly([[tcx + s2 * 0.2 * T.a, chin - 0.03 * HH], [tcx + s2 * 0.56 * T.a, chin + 0.03 * HH], [tcx + s2 * 0.5 * T.a, chin + 0.58 * HH], [tcx + s2 * 0.22 * T.a, chin + 0.56 * HH]], o.towel, ow * 0.6);
   }
