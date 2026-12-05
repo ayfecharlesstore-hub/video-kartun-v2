@@ -20,6 +20,8 @@ export type Outfit = {
   build?: Build;
   /** v2: janggut tipis di dagu (warna) */
   beard?: string;
+  /** v2: janggut lebat panjang + rambut samping (kakek) */
+  janggut?: string;
   /** warna bintik kain (batik) pada rok */
   pattern?: string;
   /** warna bingkai kacamata */
@@ -820,7 +822,13 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   p.inkRing(hp, ow, thick);
   hatOn(p, o, hp, H, 300, hc, light, seed, facing, false);
   const brim = !!o.hat && !["hair", "bonnet", "cap", "sanggul", "peci", "kerudung", "kuncir", "kuncir2", "panjang", "urai", "keriting"].includes(o.hat);
-  faceFront(p, 300, hc, W, expr, facing, look, lid, brim, skin, o.moustache, o.build === "stout", o.glasses, o.beard);
+  if (o.janggut) {
+    for (const sd of [-1, 1]) p.ell(300 + sd * 0.91 * H.a, hc - 0.24 * H.b, 0.085 * H.a, 0.23 * H.b, o.janggut, 2.2 * (W / 100));
+    const bd = blobPts(300 + 6 * (W / 100) * facing, hc + 0.85 * H.b, { a: 0.62 * H.a, b: 0.75 * H.b, nTop: 2.4, nBot: 1.6, egg: -0.35, asym: 0, rot: 0, noise: 0.02, seed: H.seed + 4 });
+    p.shadedFill(bd, o.janggut, mul(o.janggut, SH_FELT), light, 0.6 * H.a, 0.3);
+    p.poly(bd, null, 4 * (W / 100));
+  }
+  faceFront(p, 300, hc, W, expr, facing, look, lid, brim, skin, o.moustache ?? o.janggut, o.build === "stout", o.glasses, o.beard);
   if (o.tears) for (const s2 of [-1, 1]) {
     const tx = 300 + facing * 8 * u + s2 * 19 * u, ty = hc + 0.17 * HH;
     p.poly([[tx, ty - 7 * u], [tx + 4.2 * u, ty + 2 * u], [tx, ty + 6 * u], [tx - 4.2 * u, ty + 2 * u]], "#9fd8f7", 1.4 * u);
