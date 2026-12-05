@@ -395,6 +395,11 @@ const hatBehind = (p: Pen, o: Outfit, H: Blob, cx: number, hc: number, light: nu
     }
     return;
   }
+  if (o.hat === "urai") { // rambut terurai: dua juntai di sisi wajah, dagu tetap terbuka
+    const a = H.a, b = H.b;
+    for (const s of [-1, 1]) p.poly([[cx + s * a * 0.7, hc - b * 0.55], [cx + s * a * 1.18, hc - b * 0.05], [cx + s * a * 1.22, hc + b * 0.8], [cx + s * a * 1.34, hc + b * 1.38], [cx + s * a * 0.98, hc + b * 1.3], [cx + s * a * 0.84, hc + b * 0.62], [cx + s * a * 0.6, hc + b * 0.1]], o.hair!, ow * 0.85);
+    return;
+  }
   if (o.hat === "panjang") { // rambut panjang sampai bahu
     const bb = blobPts(cx, hc + H.b * 0.55, { ...H, a: H.a * 1.12, b: H.b * 1.5, asym: 0, egg: 0.1, rot: 0, seed: H.seed + 3 });
     p.shadedFill(bb, o.hair!, mul(o.hair!, SH_FELT), light, H.a * 1.2);
@@ -423,7 +428,7 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
   const W = 2 * H.a, HH = 2 * H.b, u = W / 100, crown = hc - H.b, ow = 0.85 * 5 * u;
   const a = H.rot + rad(4 * (rnd(seed, 20) - 0.5)); // tilt with the head, +-2 deg extra
   const R = (pts: P2[]) => rotPts(pts, a, cx, hc);
-  if (o.hat === "kuncir" || o.hat === "kuncir2" || o.hat === "panjang" || o.hat === "keriting") {
+  if (o.hat === "kuncir" || o.hat === "kuncir2" || o.hat === "panjang" || o.hat === "urai" || o.hat === "keriting") {
     hatOn(p, { ...o, hat: "hair" }, hp, H, cx, hc, light, seed, facing, side);
     if (o.hat === "keriting") for (let i = 0; i < 7; i++) {
       const t = Math.PI * (1.12 + (0.76 * i) / 6), r = (i % 2 ? 0.2 : 0.26) * H.a;
@@ -511,6 +516,14 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
     const drape: P2[] = [[cx - 34 * u, hc + 0.52 * HH], [cx, hc + 0.57 * HH], [cx + 34 * u, hc + 0.52 * HH], [cx + 24 * u, hc + 0.72 * HH], [cx + 2 * u, hc + 0.92 * HH], [cx - 24 * u, hc + 0.72 * HH]];
     p.poly(drape, col, ow * 0.8);
     p.dot(cx, hc + 0.62 * HH, 3.4 * u, "#e8c45a");
+  } else if (o.hat === "helm") { // helm ojek setengah kepala dengan tali dagu
+    const yb = crown + 0.34 * HH, col = o.cap!, dome: P2[] = [];
+    for (let i = 0; i <= 24; i++) { const th = Math.PI * (1 + i / 24); dome.push([cx + Math.cos(th) * 57 * u, yb + Math.sin(th) * (yb - crown + 0.12 * HH)]); }
+    const body = R(dome);
+    p.shadedFill(body, col, mul(col, SH_CLOTH), light, 57 * u, 0.4);
+    p.poly(body, null, ow);
+    p.band(R([[cx - 54 * u, yb - 4 * u], [cx + 54 * u, yb - 4 * u]]), "#f4efe4", 6 * u, 1.5 * u);
+    for (const s2 of [-1, 1]) p.stroke([[cx + s2 * 49 * u, yb], [cx + s2 * 36 * u, hc + 0.36 * HH]], 2.6 * u);
   } else if (o.hat === "caping") {
     const yb = crown + 0.27 * HH, col = "#dbb667";
     const body = R([[cx - 78 * u, yb + 2 * u], [cx - 30 * u, yb - 0.3 * HH], [cx, yb - 0.44 * HH], [cx + 30 * u, yb - 0.3 * HH], [cx + 78 * u, yb + 2 * u], [cx + 40 * u, yb + 8 * u], [cx, yb + 10 * u], [cx - 40 * u, yb + 8 * u]]);
@@ -806,7 +819,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   p.shadedFill(hp, skin, mul(skin, SH_SKIN), light, H.a);
   p.inkRing(hp, ow, thick);
   hatOn(p, o, hp, H, 300, hc, light, seed, facing, false);
-  const brim = !!o.hat && !["hair", "bonnet", "cap", "sanggul", "peci", "kerudung", "kuncir", "kuncir2", "panjang", "keriting"].includes(o.hat);
+  const brim = !!o.hat && !["hair", "bonnet", "cap", "sanggul", "peci", "kerudung", "kuncir", "kuncir2", "panjang", "urai", "keriting"].includes(o.hat);
   faceFront(p, 300, hc, W, expr, facing, look, lid, brim, skin, o.moustache, o.build === "stout", o.glasses, o.beard);
   if (o.tears) for (const s2 of [-1, 1]) {
     const tx = 300 + facing * 8 * u + s2 * 19 * u, ty = hc + 0.17 * HH;
@@ -952,7 +965,7 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
   p.shadedFill(hp, skin, mul(skin, SH_SKIN), light, H.a);
   p.inkRing(hp, ow, thick);
   hatOn(p, o, hp, H, hx, hc, light, seed, 1, true);
-  const brim = !!o.hat && !["hair", "bonnet", "cap", "kuncir", "panjang", "keriting"].includes(o.hat);
+  const brim = !!o.hat && !["hair", "bonnet", "cap", "kuncir", "panjang", "urai", "keriting"].includes(o.hat);
   faceSide(p, hx, hc, W, expr, lid, brim, skin, o.moustache, o.build === "stout");
   p.rot = null;
 };

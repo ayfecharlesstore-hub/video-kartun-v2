@@ -9,6 +9,7 @@ import { DesaTest, DESA_FRAMES } from "./videos/desa/Desa";
 import { SandalShort as Sandal3DShort, SANDAL_FRAMES as S3D_FRAMES } from "./videos/sandal3d/Sandal";
 import { DesaSandal, DESA2_FRAMES } from "./videos/desa2/Desa";
 import { BapakShort, BAPAK_FRAMES } from "./videos/bapak/Bapak";
+import { OjekShort, OJEK_FRAMES } from "./videos/ojek/Ojek";
 import { Captions, Word } from "./captions/Captions";
 
 const Demo: React.FC<{ words: Word[] }> = ({ words }) => (<><BridgeShort /><Captions words={words} /></>);
@@ -32,8 +33,12 @@ const DesaSandalClip: React.FC<{ words: Word[] }> = ({ words }) => (<><DesaSanda
 const KEYB = /^(bapak|abang|malu|kuli|karung|kuat|bapakku|debu|lama)/i;
 const Bapak: React.FC<{ words: Word[] }> = ({ words }) => (<><BapakShort /><Captions words={words.map((w) => ({ ...w, key: KEYB.test(w.w.replace(/^"/, "")) }))} /></>);
 
+const KEYO = /^(ibu|ibuku|ibumu|malam|ojek|tahu|sekolahmu|kedelai|bau|jaketnya|tidur)/i;
+const Ojek: React.FC<{ words: Word[] }> = ({ words }) => (<><OjekShort /><Captions words={words.map((w) => ({ ...w, key: KEYO.test(w.w.replace(/^"/, "")) }))} /></>);
+
 const Root: React.FC = () => (
   <>
+    <Composition id="OjekShort" component={Ojek} defaultProps={{ words: [] as Word[] }} durationInFrames={OJEK_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="BapakShort" component={Bapak} defaultProps={{ words: [] as Word[] }} durationInFrames={BAPAK_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="DesaSandal" component={DesaSandalClip} defaultProps={{ words: [] as Word[] }} durationInFrames={DESA2_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Sandal3DClip" component={Sandal3D} defaultProps={{ words: [] as Word[] }} durationInFrames={450} fps={30} width={1080} height={1920} />
