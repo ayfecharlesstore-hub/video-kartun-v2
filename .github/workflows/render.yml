@@ -1,0 +1,73 @@
+# Render kartun-v3 di GitHub Actions: frame dibagi ke beberapa pekerja paralel, lalu digabung jadi MP4
+# dan didorong ke cabang unduhan-<nama> (link publik raw). Dipicu oleh dorongan ke cabang render-<nama>.
+name: render
+on:
+  push:
+    branches: ['render-*']
+permissions:
+  contents: write
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.p.outputs.matrix }}
+      total: ${{ steps.p.outputs.total }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          t = int(open('work/total.txt').read()); n = min(12, t // 60 + 1); s = -(-t // n)
+          r = [f"{i*s}-{min(t, (i+1)*s) - 1}" for i in range(n) if i * s < t]
+          print("matrix=" + json.dumps({"range": r})); print(f"total={t}")
+          PY
+  frames:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright && npx playwright install --with-deps chromium
+      - run: node render.mjs out "${{ matrix.range }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.range }}
+          path: out
+          retention-days: 2
+  video:
+    needs: [plan, frames]
+    runs-on: ubuntu-latest
+    env:
+      TOTAL: ${{ needs.plan.outputs.total }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core python3-pil python3-numpy
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: stills/full
+          merge-multiple: true
+      - name: Gabung, periksa, dorong
+        run: |
+          set -e
+          NAMA=$(cat work/nama.txt)
+          N=$(ls stills/full/f*.jpg | wc -l); echo "frame: $N dari $TOTAL"; [ "$N" = "$TOTAL" ]
+          python3 cek_frame.py stills/full
+          python3 captions.py stills/full stills/captioned
+          mkdir -p out
+          ffmpeg -v error -y -framerate 30 -start_number 0 -i stills/captioned/f%04d.jpg -i work/mix.wav -map 0:v:0 -map 1:a:0 -c:v libx264 -preset slow -crf 20 -maxrate 6M -bufsize 12M -pix_fmt yuv420p -c:a aac -b:a 192k -ar 48000 -ac 2 -shortest -movflags +faststart "out/$NAMA.mp4"
+          n=$(ffprobe -v error -select_streams v -show_entries stream=nb_frames -of csv=p=0 "out/$NAMA.mp4"); echo "video: $n frame"; [ "$n" = "$TOTAL" ]
+          ffmpeg -nostats -i "out/$NAMA.mp4" -af ebur128=peak=true -f null - 2>&1 | grep -E "I:|Peak:" | tail -2 | tee out/kenyaringan.txt
+          ffmpeg -v error -y -i "out/$NAMA.mp4" -vf "fps=1,scale=180:-1,tile=10x$(( ($(ffprobe -v error -show_entries format=duration -of csv=p=0 "out/$NAMA.mp4" | cut -d. -f1) + 10) / 10 ))" -frames:v 1 out/qa_sheet.jpg
+          mkdir pub && cp out/* pub/ && cd pub
+          git init -q && git config user.name "github-actions" && git config user.email "actions@users.noreply.github.com"
+          git checkout -q -b "unduhan-$NAMA" && git add -A && git commit -qm "Video $NAMA"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "unduhan-$NAMA"
+          echo "https://github.com/${{ github.repository }}/raw/unduhan-$NAMA/$NAMA.mp4" | tee -a "$GITHUB_STEP_SUMMARY"
